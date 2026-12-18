@@ -1,0 +1,27 @@
+name: Build FLOW Firmware
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arduino CLI & ESP32 Core
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          sudo mv bin/arduino-cli /usr/local/bin/
+          arduino-cli core update-index --additional-urls https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core install m5stack:esp32 --additional-urls https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/arduino/package_m5stack_index.json
+          arduino-cli lib install "M5Unified" "IRremoteESP8266"
+
+      - name: Compile FLOW.ino
+        run: |
+          arduino-cli compile --fqbn m5stack:esp32:m5stack_stickc_plus2 --output-dir build FLOW/
+
+      - name: Upload .bin Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FLOW-firmware
+          path: build/*.bin
